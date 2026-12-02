@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Flying Carpet</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <!-- Pre-Menu Boot Loader -->
+    <div id="app-loader" class="app-loader" role="status" aria-live="polite" aria-label="Loading Flying Carpet">
+      <div class="loader-content">
+        <div class="loader-emblem" aria-hidden="true">
+          <div class="loader-glow"></div>
+          <svg class="loader-carpet-svg" viewBox="0 0 120 64" fill="none">
+            <path d="M12 36 Q38 22 60 32 T108 26 L98 46 Q72 52 50 44 T18 48 Z" fill="#a81d4c" stroke="#ffd86b" stroke-width="2.6" stroke-linejoin="round"/>
+            <path d="M24 38 Q42 29 60 36 T96 31" stroke="#ffd86b" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+            <polygon points="60,29 70,36 60,43 50,36" fill="#182252" stroke="#ffd86b" stroke-width="1.5"/>
+            <circle cx="60" cy="36" r="3.4" fill="#5ce1e6"/>
+            <line x1="12" y1="36" x2="4" y2="40" stroke="#ffd86b" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="18" y1="48" x2="10" y2="53" stroke="#ffd86b" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="108" y1="26" x2="116" y2="23" stroke="#ffd86b" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="98" y1="46" x2="106" y2="49" stroke="#ffd86b" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="loader-title">FLYING CARPET</div>
+        <div class="loader-track" aria-hidden="true">
+          <div class="loader-fill" id="loader-fill"></div>
+        </div>
+        <div class="loader-status" id="loader-status">Summoning Sky Realms…</div>
+      </div>
+    </div>
+
+    <canvas id="game-canvas" aria-label="Flying Carpet Game Canvas"></canvas>
+
+    <!-- Development FPS & Performance Badge -->
+    <div id="fps-counter" class="fps-badge" aria-live="off">FPS: 60</div>
+
+    <!-- Gameplay HUD -->
+    <div id="hud" class="hud hidden" aria-hidden="true">
+      <div class="hud-top">
+        <!-- Left Cluster: Level Info + Objective + Wind + Puzzle -->
+        <div class="hud-cluster hud-left">
+          <div class="hud-panel level-panel">
+            <div class="level-tag" id="hud-level-number">LEVEL 1</div>
+            <div class="level-title" id="hud-level-name">CLOUD MEADOW</div>
+          </div>
+          <div class="hud-panel objective-panel">
+            <div class="panel-label">OBJECTIVE</div>
+            <div class="objective-text" id="hud-objective-text">Collect 3 stars and reach the portal.</div>
+          </div>
+          <div class="hud-panel wind-panel hidden" id="hud-wind-panel">
+            <span class="wind-label" id="hud-wind-text">WIND: → Gentle</span>
+          </div>
+          <div class="hud-panel puzzle-panel hidden" id="hud-puzzle-panel">
+            <div class="panel-label" id="hud-puzzle-title">PUZZLE</div>
+            <div class="objective-text" id="hud-puzzle-detail">LOCKED</div>
+          </div>
+        </div>
+
+        <!-- Center Cluster: Stats + Progress + Abilities -->
+        <div class="hud-cluster hud-center">
+          <div class="hud-panel stats-panel">
+            <div class="stat-item">
+              <span class="stat-icon" aria-hidden="true">★</span>
+              <span class="stat-label">SCORE</span>
+              <span class="stat-value" id="hud-score">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item" id="hud-stars-wrap">
+              <span class="stat-icon star-gold" aria-hidden="true">✦</span>
+              <span class="stat-label">STARS</span>
+              <span class="stat-value" id="hud-stars">0 / 5</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+              <span class="stat-icon star-gold" aria-hidden="true">●</span>
+              <span class="stat-label">COINS</span>
+              <span class="stat-value" id="hud-coins">0</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item" id="hud-timer-wrap">
+              <span class="stat-icon" aria-hidden="true">◷</span>
+              <span class="stat-label">TIME</span>
+              <span class="stat-value" id="hud-timer">00:00</span>
+            </div>
+          </div>
+
+          <div class="hud-panel progress-panel">
+            <span class="progress-label" id="hud-checkpoint">START</span>
+            <div class="progress-track">
+              <div class="progress-fill" id="hud-progress-fill"></div>
+              <div class="progress-marker" id="hud-progress-marker"></div>
+            </div>
+            <span class="portal-icon" title="Exit Portal" aria-hidden="true">◎</span>
+          </div>
+
+          <div class="ability-strip" id="hud-abilities">
+            <div class="ability-pill hidden" id="hud-ability-boost">SHIFT · BOOST: READY</div>
+            <div class="ability-pill hidden" id="hud-ability-shield">SPACE · SHIELD: READY</div>
+          </div>
+        </div>
+
+        <!-- Right Cluster: Health, Lives, Energy & Controls -->
+        <div class="hud-cluster hud-right">
+          <div class="hud-panel vitals-panel">
+            <div class="vital-row">
+              <span class="vital-label">HP</span>
+              <div class="bar-track health-track" id="hud-health-track">
+                <div class="bar-fill health-fill" id="hud-health-fill"></div>
+              </div>
+              <span class="vital-num" id="hud-health-text">100/100</span>
+            </div>
+            <div class="vital-row">
+              <span class="vital-label">MP</span>
+              <div class="bar-track energy-track" id="hud-energy-track">
+                <div class="bar-fill energy-fill" id="hud-energy-fill"></div>
+              </div>
+              <span class="vital-num" id="hud-energy-text">100/100</span>
+            </div>
+            <div class="lives-row">
+              <span class="vital-label">LIVES</span>
+              <div class="hearts-container" id="hud-lives"></div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <button type="button" id="btn-hud-restart" class="hud-icon-btn" title="Restart Level" aria-label="Restart Level">↺</button>
+            <button type="button" id="btn-hud-pause" class="hud-icon-btn" title="Pause Game (Esc)" aria-label="Pause Game">❚❚</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center Notice Toast -->
+      <div class="hud-notice hidden" id="hud-notice" role="status" aria-live="polite"></div>
+
+      <!-- Level Intro Banner -->
+      <div class="intro-banner hidden" id="level-intro-banner">
+        <div class="intro-title" id="intro-title">CLOUD MEADOW</div>
+        <p class="intro-desc" id="intro-desc"></p>
+        <button type="button" id="btn-intro-dismiss" class="fantasy-btn primary-btn compact-btn">BEGIN FLIGHT</button>
+      </div>
+
+      <!-- Bottom Tutorial / Hint Bar + Mobile Touch Controls -->
+      <div class="hud-bottom-area">
+        <div id="touch-controls" class="touch-controls" aria-label="Touch Flight Controls">
+          <div id="touch-joystick" class="touch-joystick" role="slider" aria-label="Flight Direction Pad">
+            <div class="touch-ring"></div>
+            <div id="touch-knob" class="touch-knob"></div>
+          </div>
+          <div class="touch-actions">
+            <button type="button" id="touch-boost" class="touch-action-btn hidden" aria-label="Crystal Boost">
+              <svg class="touch-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span class="touch-cd" id="touch-boost-cd" aria-hidden="true"></span>
+            </button>
+            <button type="button" id="touch-shield" class="touch-action-btn shield-btn hidden" aria-label="Storm Shield">
+              <svg class="touch-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              </svg>
+              <span class="touch-cd" id="touch-shield-cd" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-bottom-stack">
+          <div class="tutorial-banner hidden" id="tutorial-banner">
+            <span id="tutorial-text"></span>
+            <button type="button" id="btn-tutorial-dismiss" class="tutorial-close" aria-label="Dismiss tip">✕</button>
+          </div>
+          <div class="hud-bottom-hint" id="hud-hint">
+            Arrows / WASD Fly · Shift Boost · Space/E Shield · Esc Pause · F3 Debug
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Strictly Landscape Warning Overlay (Mobile Portrait Gameplay) -->
+    <div id="rotate-overlay" class="screen-overlay rotate-overlay hidden" role="dialog" aria-modal="true" aria-label="Rotate Device to Landscape">
+      <div class="rotate-stage">
+        <div class="rotate-anim" aria-hidden="true">
+          <svg class="rotate-arc-svg" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M62 24a26 26 0 0 0-12-12"></path>
+            <polyline points="56 9 49 12 52 19"></polyline>
+            <path d="M18 56a26 26 0 0 0 12 12"></path>
+            <polyline points="24 71 31 68 28 61"></polyline>
+          </svg>
+          <svg class="rotate-phone-svg" viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="26" y="14" width="28" height="52" rx="6"></rect>
+            <line x1="36" y1="59" x2="44" y2="59"></line>
+            <circle cx="40" cy="21" r="1.2" fill="currentColor"></circle>
+          </svg>
+        </div>
+        <h2 class="rotate-title">ROTATE TO LANDSCAPE</h2>
+        <p class="rotate-subtitle">Please turn your device horizontally to play.</p>
+      </div>
+    </div>
+
+    <!-- Main Menu Overlay -->
+    <div id="screen-menu" class="screen-overlay active" role="dialog" aria-label="Main Menu">
+      <button type="button" id="btn-sound" class="icon-fab sound-fab has-tooltip" data-tooltip="Sound On" data-tooltip-pos="bottom" aria-label="Sound On">
+        <svg class="svg-icon icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg class="svg-icon icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+
+      <div class="menu-hero">
+        <div class="game-badge">✦ G0437 · FANTASY SKY ADVENTURE ✦</div>
+        <h1 class="game-title">FLYING CARPET</h1>
+        <div class="title-ornament" aria-hidden="true"><span></span><i>✦</i><span></span></div>
+        <p class="game-subtitle">Soar across floating realms, master magical winds, and reach the Sky Palace.</p>
+        <div class="menu-coins-badge" id="menu-coins-badge">SAVED COINS: 0 · STARS: 0/39</div>
+      </div>
+
+      <nav class="menu-dock" aria-label="Primary Menu">
+        <div class="menu-dock-primary">
+          <button type="button" id="btn-play" class="fantasy-btn primary-btn hero-play-btn">
+            <svg class="svg-icon play-svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"></polygon>
+            </svg>
+            <span>PLAY ADVENTURE</span>
+          </button>
+        </div>
+        <div class="menu-dock-bar">
+          <button type="button" id="btn-level-select" class="fantasy-btn dock-pill-btn">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+              <line x1="8" y1="2" x2="8" y2="18"></line>
+              <line x1="16" y1="6" x2="16" y2="22"></line>
+            </svg>
+            <span>LEVELS</span>
+          </button>
+          <div class="dock-divider" aria-hidden="true"></div>
+          <button type="button" id="btn-achievements" class="icon-btn has-tooltip" data-tooltip="Achievements" aria-label="Achievements">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+              <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+              <path d="M4 22h16"></path>
+              <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+              <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+              <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+            </svg>
+          </button>
+          <button type="button" id="btn-instructions" class="icon-btn has-tooltip" data-tooltip="How to Play" aria-label="How to Play">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+              <line x1="12" y1="17" x2="12.01" y2="17"></line>
+            </svg>
+          </button>
+          <button type="button" id="btn-settings" class="icon-btn has-tooltip" data-tooltip="Settings" aria-label="Settings">
+            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1.02 1.44 1.09H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- Level Select Overlay -->
+    <div id="screen-level-select" class="screen-overlay hidden" role="dialog" aria-label="Level Select">
+      <div class="modal-card wide-card">
+        <h2 class="modal-title">SELECT REALM</h2>
+        <p class="modal-subtitle">Choose an unlocked sky course to begin your flight.</p>
+        <div id="level-cards-grid" class="level-grid"></div>
+        <div class="modal-footer">
+          <button type="button" id="btn-levels-back" class="fantasy-btn secondary-btn">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Achievements Overlay (Phase 11) -->
+    <div id="screen-achievements" class="screen-overlay hidden" role="dialog" aria-label="Achievements">
+      <div class="modal-card wide-card">
+        <h2 class="modal-title">ACHIEVEMENTS</h2>
+        <p class="modal-subtitle">Complete challenges across all five floating realms.</p>
+        <div id="achievements-grid" class="achievements-grid"></div>
+        <div class="modal-footer">
+          <button type="button" id="btn-achievements-back" class="fantasy-btn secondary-btn">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Overlay (Phase 18) -->
+    <div id="screen-settings" class="screen-overlay hidden" role="dialog" aria-label="Settings">
+      <div class="modal-card settings-card">
+        <h2 class="modal-title">GAME SETTINGS</h2>
+        <p class="modal-subtitle">Audio, display, and save preferences.</p>
+
+        <div class="settings-list">
+          <div class="setting-group">
+            <div class="setting-row">
+              <div class="setting-head">
+                <label for="slider-music-vol">Music Volume <span class="vol-pill" id="label-music-vol">65%</span></label>
+                <button type="button" id="btn-toggle-music" class="fantasy-btn mini-toggle-btn">MUSIC: ON</button>
+              </div>
+              <input type="range" id="slider-music-vol" min="0" max="100" value="65" />
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-head">
+                <label for="slider-sfx-vol">Sound Effects <span class="vol-pill" id="label-sfx-vol">80%</span></label>
+                <button type="button" id="btn-toggle-sfx" class="fantasy-btn mini-toggle-btn">SFX: ON</button>
+              </div>
+              <input type="range" id="slider-sfx-vol" min="0" max="100" value="80" />
+            </div>
+          </div>
+
+          <div class="setting-group">
+            <div class="settings-actions-grid">
+              <button type="button" id="btn-toggle-fullscreen" class="fantasy-btn grid-action-btn">ENTER FULLSCREEN</button>
+              <button type="button" id="btn-reset-save" class="fantasy-btn danger-btn grid-action-btn">RESET SAVE DATA</button>
+            </div>
+            <div id="reset-save-confirm" class="confirm-box hidden">
+              <span>Erase all unlocked levels, coins, stars, and achievements?</span>
+              <div class="confirm-actions">
+                <button type="button" id="btn-reset-save-yes" class="fantasy-btn danger-btn compact-btn">ERASE DATA</button>
+                <button type="button" id="btn-reset-save-no" class="fantasy-btn secondary-btn compact-btn">CANCEL</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer compact-footer">
+          <button type="button" id="btn-settings-back" class="fantasy-btn secondary-btn full-footer-btn">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Instructions Overlay -->
+    <div id="screen-instructions" class="screen-overlay hidden" role="dialog" aria-label="Instructions">
+      <div class="modal-card">
+        <h2 class="modal-title">HOW TO FLY</h2>
+        <ul class="instructions-list">
+          <li><span class="key-pill">Arrows / WASD</span> Move the flying carpet in any direction</li>
+          <li><span class="key-pill">Shift</span> Crystal Boost speed surge (Level 3 &amp; 5)</li>
+          <li><span class="key-pill">Space / E</span> Storm Shield protection (Level 4 &amp; 5)</li>
+          <li><span class="key-pill">Collect Stars</span> Gather magical stars to unlock exit portals</li>
+          <li><span class="key-pill">Switches &amp; Plates</span> Open gates, reveal secret paths &amp; lifts</li>
+        </ul>
+        <p class="instructions-note">Extra shortcuts: <kbd>Esc</kbd> Pause · <kbd>F3</kbd> Collision Debug View</p>
+        <div class="modal-footer">
+          <button type="button" id="btn-instructions-back" class="fantasy-btn secondary-btn">BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Overlay (Phase 18) -->
+    <div id="screen-pause" class="screen-overlay hidden" role="dialog" aria-label="Game Paused">
+      <div class="modal-card compact-card">
+        <h2 class="modal-title">GAME PAUSED</h2>
+        <p class="modal-subtitle">Take a breath among the clouds.</p>
+        <div class="vertical-actions">
+          <button type="button" id="btn-resume" class="fantasy-btn primary-btn">RESUME</button>
+          <button type="button" id="btn-pause-restart" class="fantasy-btn">RESTART LEVEL</button>
+          <div id="pause-restart-confirm" class="confirm-box hidden">
+            <span>Restart current level from the beginning?</span>
+            <div class="confirm-actions">
+              <button type="button" id="btn-restart-confirm-yes" class="fantasy-btn primary-btn compact-btn">CONFIRM</button>
+              <button type="button" id="btn-restart-confirm-no" class="fantasy-btn secondary-btn compact-btn">CANCEL</button>
+            </div>
+          </div>
+          <button type="button" id="btn-pause-settings" class="fantasy-btn">SETTINGS</button>
+          <button type="button" id="btn-pause-levels" class="fantasy-btn">LEVEL SELECT</button>
+          <button type="button" id="btn-pause-menu" class="fantasy-btn secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Overlay -->
+    <div id="screen-level-complete" class="screen-overlay hidden" role="dialog" aria-label="Level Complete">
+      <div class="modal-card">
+        <div class="medal-badge" id="complete-medal">GOLD MEDAL</div>
+        <h2 class="modal-title gold-text" id="complete-title">LEVEL COMPLETE</h2>
+        <p class="modal-subtitle" id="complete-summary">Cloud Meadow Cleared!</p>
+        <div class="summary-grid" id="complete-stats"></div>
+        <div class="vertical-actions">
+          <button type="button" id="btn-complete-next" class="fantasy-btn primary-btn">CONTINUE TO NEXT LEVEL</button>
+          <button type="button" id="btn-complete-replay" class="fantasy-btn">REPLAY LEVEL</button>
+          <button type="button" id="btn-complete-menu" class="fantasy-btn secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="screen-game-over" class="screen-overlay hidden" role="dialog" aria-label="Game Over">
+      <div class="modal-card compact-card">
+        <h2 class="modal-title danger-text">FLIGHT ENDED</h2>
+        <p class="modal-subtitle" id="gameover-summary">Your carpet lost all lives in the sky.</p>
+        <div class="summary-grid" id="gameover-stats"></div>
+        <div class="vertical-actions">
+          <button type="button" id="btn-gameover-retry" class="fantasy-btn primary-btn">RETRY</button>
+          <button type="button" id="btn-gameover-menu" class="fantasy-btn secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Victory Overlay -->
+    <div id="screen-victory" class="screen-overlay hidden" role="dialog" aria-label="Victory">
+      <div class="modal-card wide-card">
+        <div class="medal-badge" id="victory-medal">SKY CHAMPION</div>
+        <h2 class="modal-title gold-text">CONGRATULATIONS!</h2>
+        <p class="modal-subtitle">You completed the Flying Carpet Adventure and saved the Sky Kingdom!</p>
+        <div class="summary-grid" id="victory-stats"></div>
+        <div class="victory-levels-list" id="victory-levels-list"></div>
+        <div class="victory-achievements-wrap" id="victory-achievements-list"></div>
+        <div class="menu-buttons victory-actions">
+          <button type="button" id="btn-victory-again" class="fantasy-btn primary-btn">PLAY AGAIN</button>
+          <button type="button" id="btn-victory-levels" class="fantasy-btn">LEVEL SELECT</button>
+          <button type="button" id="btn-victory-achievements" class="fantasy-btn">VIEW ACHIEVEMENTS</button>
+          <button type="button" id="btn-victory-menu" class="fantasy-btn secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ordered classic scripts for full offline file:// compatibility -->
+  <script defer src="js/constants.js"></script>
+  <script defer src="js/save.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/achievements.js"></script>
+  <script defer src="js/input.js"></script>
+  <script defer src="js/physics.js"></script>
+  <script defer src="js/world.js"></script>
+  <script defer src="js/entities.js"></script>
+  <script defer src="js/puzzles.js"></script>
+  <script defer src="js/obstacles.js"></script>
+  <script defer src="js/levels.js"></script>
+  <script defer src="js/player.js"></script>
+  <script defer src="js/hud.js"></script>
+  <script defer src="js/ui.js"></script>
+  <script defer src="game.js"></script>
+</body>
+</html>
