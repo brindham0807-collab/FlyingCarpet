@@ -23,6 +23,7 @@
     levelGrid: null,
     achGrid: null,
     rotateOverlay: null,
+    rotateHint: null,
     settingsReturnState: FC.STATES.MENU,
     achievementsReturnState: FC.STATES.MENU,
 
@@ -42,6 +43,7 @@
       this.levelGrid = document.getElementById('level-cards-grid');
       this.achGrid = document.getElementById('achievements-grid');
       this.rotateOverlay = document.getElementById('rotate-overlay');
+      this.rotateHint = document.getElementById('rotate-lock-hint');
 
       this.buttons = {
         play: document.getElementById('btn-play'),
@@ -83,7 +85,8 @@
         toggleFullscreen: document.getElementById('btn-toggle-fullscreen'),
         resetSave: document.getElementById('btn-reset-save'),
         resetSaveYes: document.getElementById('btn-reset-save-yes'),
-        resetSaveNo: document.getElementById('btn-reset-save-no')
+        resetSaveNo: document.getElementById('btn-reset-save-no'),
+        lockLandscape: document.getElementById('btn-lock-landscape')
       };
 
       this.bindEvents();
@@ -175,6 +178,7 @@
 
       bindClick(this.buttons.resetSave, () => this.toggleResetSaveConfirm(true));
       bindClick(this.buttons.resetSaveNo, () => this.toggleResetSaveConfirm(false));
+      bindClick(this.buttons.lockLandscape, () => this.enterLandscapeFullscreen());
       bindClick(this.buttons.resetSaveYes, () => {
         FC.SaveSystem.resetAll();
         FC.AudioManager.syncFromSave();
@@ -320,9 +324,71 @@
       }
     },
 
+    enterLandscapeFullscreen() {
+      const docEl = document.documentElement;
+      const reqFs = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+
+      const activateVirtualLandscape = () => {
+        if (global.innerHeight > global.innerWidth) {
+          document.body.classList.add('virtual-landscape');
+          if (this.game && this.game.handleResize) {
+            this.game.handleResize();
+          }
+        }
+        this.updateOrientationPrompt();
+      };
+
+      const tryOrientationLock = () => {
+        if (screen.orientation && screen.orientation.lock) {
+          return screen.orientation.lock('landscape')
+            .catch(() => screen.orientation.lock('landscape-primary'))
+            .then(() => {
+              setTimeout(() => {
+                if (global.innerHeight > global.innerWidth) {
+                  activateVirtualLandscape();
+                } else {
+                  this.updateOrientationPrompt();
+                }
+              }, 160);
+            })
+            .catch(activateVirtualLandscape);
+        }
+        activateVirtualLandscape();
+        return Promise.resolve();
+      };
+
+      if (!reqFs) {
+        tryOrientationLock();
+        return;
+      }
+
+      let fsPromise;
+      try {
+        fsPromise = Promise.resolve(reqFs.call(docEl, { navigationUI: 'hide' }));
+      } catch (err) {
+        fsPromise = Promise.resolve(reqFs.call(docEl));
+      }
+
+      fsPromise
+        .then(() => {
+          FC.SaveSystem.updateSettings({ fullscreenPreferred: true });
+          this.syncSettingsControls();
+          return tryOrientationLock();
+        })
+        .catch(() => tryOrientationLock());
+    },
+
     isPortraitGameplayView() {
-      const portrait = global.innerHeight > global.innerWidth;
-      return portrait && (global.innerWidth <= 640 || document.body.classList.contains('is-touch'));
+      if (global.innerWidth >= global.innerHeight) {
+        if (document.body.classList.contains('virtual-landscape')) {
+          document.body.classList.remove('virtual-landscape');
+        }
+        return false;
+      }
+      if (document.body.classList.contains('virtual-landscape')) {
+        return false;
+      }
+      return global.innerWidth <= 640 || document.body.classList.contains('is-touch');
     },
 
     isOrientationBlocked() {
@@ -337,6 +403,9 @@
       const show = this.isOrientationBlocked();
       this.rotateOverlay.classList.toggle('active', show);
       this.rotateOverlay.classList.toggle('hidden', !show);
+      if (!show && this.rotateHint) {
+        this.rotateHint.classList.add('hidden');
+      }
       if (show && FC.Input) {
         FC.Input.clear();
       }
@@ -557,6 +626,12 @@
       }
 
       const showHud = state === FC.STATES.PLAYING || state === FC.STATES.PAUSED;
+      if (state === FC.STATES.MENU && document.body.classList.contains('virtual-landscape')) {
+        document.body.classList.remove('virtual-landscape');
+        if (this.game && this.game.handleResize) {
+          this.game.handleResize();
+        }
+      }
       document.body.classList.toggle('in-gameplay', showHud);
       FC.HUD.setVisible(showHud);
       this.updateOrientationPrompt();

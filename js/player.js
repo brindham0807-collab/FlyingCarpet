@@ -174,6 +174,12 @@
       const boostMult = this.boostTimer > 0 ? FC.PHYSICS.boostMultiplier : 1;
       const effectiveAccel = this.acceleration * boostMult;
       const effectiveMaxSpeed = this.maxSpeed * boostMult * this.speedModifier;
+      const inputMag = Math.min(1, Math.hypot(inputVector.dx, inputVector.dy));
+      const inWind = Math.abs(this.windForceX) >= 1 || Math.abs(this.windForceY) >= 1;
+      const analogMaxSpeed =
+        inputMag > 0 && !inWind
+          ? effectiveMaxSpeed * Math.max(0.22, inputMag)
+          : effectiveMaxSpeed;
 
       this.ax = inputVector.dx * effectiveAccel + this.windForceX;
       this.ay = inputVector.dy * effectiveAccel + this.windForceY;
@@ -190,10 +196,14 @@
       if (inputVector.dy === 0) this.vy *= damping;
 
       const currentSpeed = Math.hypot(this.vx, this.vy);
-      if (currentSpeed > effectiveMaxSpeed) {
-        const scale = effectiveMaxSpeed / currentSpeed;
-        this.vx *= scale;
-        this.vy *= scale;
+      if (currentSpeed > analogMaxSpeed && currentSpeed > 0) {
+        const ratio = analogMaxSpeed / currentSpeed;
+        const blend = Math.min(1, 9 * dt);
+        const factor = currentSpeed > effectiveMaxSpeed
+          ? effectiveMaxSpeed / currentSpeed
+          : 1 - blend * (1 - ratio);
+        this.vx *= factor;
+        this.vy *= factor;
       }
 
       if (inputVector.dx === 0 && Math.abs(this.windForceX) < 1 && Math.abs(this.vx) < FC.PHYSICS.stopThreshold) this.vx = 0;

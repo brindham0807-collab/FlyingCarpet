@@ -7,9 +7,19 @@
     els: {},
     lastScore: -1,
     lastLives: -1,
+    lastHealth: -1,
+    lastLivesVal: -1,
+    lastStars: -1,
+    lastPortalUnlocked: false,
+    lastCheckpointIdx: -1,
     scorePopTimer: 0,
     noticeTimer: 0,
     tutorialTimer: 0,
+    startGraceTimer: 0,
+    idleTimer: 0,
+    activeMoveTimer: 0,
+    peekVitalsTimer: 0,
+    peekCenterTimer: 0,
     noticeQueue: [],
 
     init() {
@@ -62,10 +72,23 @@
     resetRun() {
       this.lastScore = -1;
       this.lastLives = -1;
+      this.lastHealth = -1;
+      this.lastLivesVal = -1;
+      this.lastStars = -1;
+      this.lastPortalUnlocked = false;
+      this.lastCheckpointIdx = -1;
       this.scorePopTimer = 0;
       this.noticeTimer = 0;
       this.tutorialTimer = 0;
+      this.startGraceTimer = 2.6;
+      this.idleTimer = 0;
+      this.activeMoveTimer = 0;
+      this.peekVitalsTimer = 0;
+      this.peekCenterTimer = 0;
       this.noticeQueue = [];
+      if (this.els.root) {
+        this.els.root.classList.remove('hud-immersed', 'hud-peek-vitals', 'hud-peek-center');
+      }
       if (this.els.notice) this.els.notice.classList.add('hidden');
       this.updateWindDisplay(null);
       this.updatePuzzleDisplay(null);
@@ -73,6 +96,9 @@
 
     showNotice(text, color) {
       if (!this.els.notice) return;
+      if (text && (text.indexOf('energy') !== -1 || text.indexOf('Shield') !== -1 || text.indexOf('Respawned') !== -1)) {
+        this.peekVitalsTimer = Math.max(this.peekVitalsTimer, 2.4);
+      }
       if (this.noticeTimer > 0.25 && this.els.notice.textContent !== text) {
         if (this.noticeQueue.length < 4) {
           this.noticeQueue.push({ text, color });
@@ -302,6 +328,69 @@
       this.updateCheckpointDisplay(game.activeCheckpoint);
       this.updateProgressDisplay(game.routeProgress);
       this.updateAbilitiesDisplay(game.currentLevelInfo, p);
+      this.updateImmersionState(game, dt || 0);
+    },
+
+    updateImmersionState(game, dt) {
+      if (!this.els.root) return;
+      if (game.state !== FC.STATES.PLAYING) {
+        this.els.root.classList.remove('hud-immersed', 'hud-peek-vitals', 'hud-peek-center');
+        return;
+      }
+
+      const p = FC.Player;
+      const mv = FC.Input ? FC.Input.getMoveVector() : { dx: 0, dy: 0 };
+      const isJoystickHeld = Boolean(FC.Input && FC.Input.joystickPointerId !== null);
+      const isUsingControls = isJoystickHeld || Math.abs(mv.dx) > 0.02 || Math.abs(mv.dy) > 0.02;
+
+      if (this.startGraceTimer > 0) {
+        this.startGraceTimer = Math.max(0, this.startGraceTimer - dt);
+      }
+
+      if (isUsingControls) {
+        this.idleTimer = 0;
+        this.activeMoveTimer += dt;
+        if (this.activeMoveTimer > 0.45) {
+          this.startGraceTimer = 0;
+        }
+      } else {
+        this.activeMoveTimer = 0;
+        this.idleTimer += dt;
+      }
+
+      if ((this.lastHealth !== -1 && p.health < this.lastHealth) || (this.lastLivesVal !== -1 && p.lives < this.lastLivesVal)) {
+        this.peekVitalsTimer = 2.8;
+      }
+      this.lastHealth = p.health;
+      this.lastLivesVal = p.lives;
+      if (p.health <= p.maxHealth * 0.3) {
+        this.peekVitalsTimer = Math.max(this.peekVitalsTimer, 0.4);
+      }
+
+      if (this.lastStars !== -1 && game.starsCollected > this.lastStars) {
+        this.peekCenterTimer = 2.2;
+      }
+      this.lastStars = game.starsCollected;
+
+      const portalOpen = Boolean(FC.Entities && FC.Entities.portal && FC.Entities.portal.unlocked);
+      if (portalOpen && !this.lastPortalUnlocked) {
+        this.peekCenterTimer = 2.6;
+      }
+      this.lastPortalUnlocked = portalOpen;
+
+      const cpIdx = game.activeCheckpoint ? game.activeCheckpoint.index : 0;
+      if (this.lastCheckpointIdx !== -1 && cpIdx > this.lastCheckpointIdx) {
+        this.peekCenterTimer = 2.2;
+      }
+      this.lastCheckpointIdx = cpIdx;
+
+      if (this.peekVitalsTimer > 0) this.peekVitalsTimer = Math.max(0, this.peekVitalsTimer - dt);
+      if (this.peekCenterTimer > 0) this.peekCenterTimer = Math.max(0, this.peekCenterTimer - dt);
+
+      const shouldShowFull = this.startGraceTimer > 0 || (!isUsingControls && this.idleTimer >= 0.85);
+      this.els.root.classList.toggle('hud-immersed', !shouldShowFull);
+      this.els.root.classList.toggle('hud-peek-vitals', !shouldShowFull && this.peekVitalsTimer > 0);
+      this.els.root.classList.toggle('hud-peek-center', !shouldShowFull && this.peekCenterTimer > 0);
     },
 
     renderDebugOverlay(ctx, player, world) {

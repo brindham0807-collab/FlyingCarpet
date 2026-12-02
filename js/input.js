@@ -106,10 +106,16 @@
           const rect = this.joystickBase.getBoundingClientRect();
           const cx = rect.left + rect.width * 0.5;
           const cy = rect.top + rect.height * 0.5;
-          const maxDist = rect.width * 0.36;
+          const maxDist = rect.width * 0.42;
 
           let dx = clientX - cx;
           let dy = clientY - cy;
+          if (document.body.classList.contains('virtual-landscape')) {
+            const rawDx = dx;
+            const rawDy = dy;
+            dx = rawDy;
+            dy = -rawDx;
+          }
           const dist = Math.hypot(dx, dy);
 
           if (dist > maxDist && dist > 0) {
@@ -119,8 +125,18 @@
 
           this.joystickKnob.style.transform =
             'translate(' + dx.toFixed(1) + 'px, ' + dy.toFixed(1) + 'px)';
-          this.touchVec.x = maxDist > 0 ? dx / maxDist : 0;
-          this.touchVec.y = maxDist > 0 ? dy / maxDist : 0;
+
+          const rawMag = maxDist > 0 && dist > 0 ? Math.min(1, dist / maxDist) : 0;
+          const deadzone = 0.12;
+          if (rawMag <= deadzone || dist <= 0) {
+            this.touchVec.x = 0;
+            this.touchVec.y = 0;
+          } else {
+            const t = (rawMag - deadzone) / (1 - deadzone);
+            const curved = Math.pow(t, 1.45) * 0.72;
+            this.touchVec.x = (dx / dist) * curved;
+            this.touchVec.y = (dy / dist) * curved;
+          }
         };
 
         this.joystickBase.addEventListener('pointerdown', (e) => {

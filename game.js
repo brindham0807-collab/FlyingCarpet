@@ -100,8 +100,9 @@
     },
 
     handleResize() {
-      const w = Math.max(320, global.innerWidth);
-      const h = Math.max(240, global.innerHeight);
+      const isVirtualLs = document.body.classList.contains('virtual-landscape');
+      const w = Math.max(320, isVirtualLs ? global.innerHeight : global.innerWidth);
+      const h = Math.max(240, isVirtualLs ? global.innerWidth : global.innerHeight);
       const dpr = Math.min(global.devicePixelRatio || 1, 2);
 
       this.canvas.width = Math.round(w * dpr);
